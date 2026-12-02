@@ -282,7 +282,10 @@ ZIPs exclude `node_modules`, private `.env`, logs, generated builds and Git data
 This is a local Docker deployment. There are no public cloud URLs. Uploaded
 pictures are publicly accessible by their randomly generated URL; employee
 records remain protected. There is no password-reset or account-delete feature
-because neither is required. Browser screenshots document synthetic local data.
+because neither is required. Browser screenshots document synthetic local data. The single MongoDB image
+shows actual `mongosh` query output for both collections, including the bcrypt
+hashes, matching ownership IDs and picture path. The logging image shows actual
+backend log output.
 
 ## References and AI usage
 
