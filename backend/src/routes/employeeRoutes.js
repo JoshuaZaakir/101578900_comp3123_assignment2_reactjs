@@ -1,5 +1,6 @@
 const express = require('express');
 const {
+  searchEmployees,
   createEmployee,
   deleteEmployee,
   getEmployee,
@@ -14,12 +15,14 @@ const {
   validateRequest,
 } = require('../middleware/validation');
 const {
+  searchValidators,
   createEmployeeValidators,
   employeeIdParamValidator,
   employeeIdQueryValidator,
   updateEmployeeValidators,
 } = require('../validators/employeeValidators');
 const asyncHandler = require('../utils/asyncHandler');
+const upload = require('../middleware/upload');
 
 const employeeFields = [
   'first_name',
@@ -44,12 +47,16 @@ const createEmployeeRouter = () => {
 
   router.post(
     '/employees',
+    upload,
     validateAllowedQuery([]),
     validateAllowedFields(employeeFields),
     createEmployeeValidators,
     validateRequest,
     asyncHandler(createEmployee)
   );
+
+  router.get('/employees/search', validateAllowedQuery(['department', 'position']),
+    searchValidators, validateRequest, asyncHandler(searchEmployees));
 
   router.get(
     '/employees/:eid',
@@ -61,6 +68,7 @@ const createEmployeeRouter = () => {
 
   router.put(
     '/employees/:eid',
+    upload,
     validateAllowedQuery([]),
     validateAllowedFields(employeeFields),
     requireAtLeastOneField(employeeFields),

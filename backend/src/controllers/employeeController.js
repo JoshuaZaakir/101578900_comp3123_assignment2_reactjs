@@ -1,3 +1,4 @@
+const { savePicture, removePicture } = require('../services/pictureService');
 const Employee = require('../models/Employee');
 const AppError = require('../utils/AppError');
 const logger = require('../config/logger');
@@ -52,8 +53,11 @@ const createEmployee = async (req, res, next) => {
     return result;
   }, {});
 
+  let picture;
   try {
+    picture = await savePicture(req.file);
     const employee = await Employee.create({
+      profile_picture: picture,
       ...employeeData,
       user: req.user.id,
     });
@@ -69,6 +73,7 @@ const createEmployee = async (req, res, next) => {
       data: { employee },
     });
   } catch (error) {
+    await removePicture(picture);
     if (error && error.code === 11000) {
       return next(
         new AppError(
@@ -101,8 +106,13 @@ const updateEmployee = async (req, res, next) => {
     }
   });
 
+  const oldPicture = employee.profile_picture;
+  let picture;
   try {
+    picture = await savePicture(req.file);
+    if (picture) employee.profile_picture = picture;
     await employee.save();
+    if (picture) await removePicture(oldPicture);
 
     logger.info('Employee updated', {
       employeeId: String(employee._id),
@@ -115,6 +125,7 @@ const updateEmployee = async (req, res, next) => {
       data: { employee },
     });
   } catch (error) {
+    await removePicture(picture);
     if (error && error.code === 11000) {
       return next(
         new AppError(
@@ -133,6 +144,7 @@ const deleteEmployee = async (req, res) => {
   const employee = await findOwnedEmployee(req.query.eid, req.user.id);
 
   await employee.deleteOne();
+  await removePicture(employee.profile_picture);
 
   logger.info('Employee deleted', {
     employeeId: String(employee._id),
@@ -142,7 +154,19 @@ const deleteEmployee = async (req, res) => {
   return res.status(204).send();
 };
 
+const searchEmployees = async (req, res) => {
+  const filter = { user: req.user.id };
+  for (const field of ['department', 'position']) {
+    if (req.query[field]) {
+      const text = req.query[field].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter[field] = { $regex: text, $options: 'i' };
+    }
+  }
+  const employees = await Employee.find(filter).sort({ created_at: -1 });
+  res.status(200).json({ success: true, count: employees.length, data: { employees } });
+};
 module.exports = {
+  searchEmployees,
   createEmployee,
   deleteEmployee,
   getEmployee,

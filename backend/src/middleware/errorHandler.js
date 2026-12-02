@@ -13,6 +13,11 @@ const notFoundHandler = (req, _res, next) => {
 };
 
 const normalizeError = (error) => {
+  if (error.name === 'MulterError') {
+    return new AppError(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400, 'UPLOAD_ERROR',
+      error.code === 'LIMIT_FILE_SIZE' ? 'Image must be 2 MB or smaller.' : 'Invalid upload. Choose one image and the employee fields.');
+  }
+
   if (
     error instanceof SyntaxError &&
     error.status === 400 &&

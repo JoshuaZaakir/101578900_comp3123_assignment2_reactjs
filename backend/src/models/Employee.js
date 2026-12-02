@@ -47,6 +47,7 @@ const employeeSchema = new mongoose.Schema(
       minlength: [1, 'Department is required'],
       maxlength: [100, 'Department cannot exceed 100 characters'],
     },
+    profile_picture: { type: String, default: '' },
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

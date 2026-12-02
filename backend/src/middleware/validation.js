@@ -69,7 +69,7 @@ const requireAtLeastOneField = (allowedFields) => (req, _res, next) => {
     allowedFields.includes(field)
   );
 
-  if (suppliedFields.length === 0) {
+  if (suppliedFields.length === 0 && !req.file) {
     return next(
       new AppError(
         400,

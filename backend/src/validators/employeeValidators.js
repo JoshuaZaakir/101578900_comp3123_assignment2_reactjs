@@ -123,7 +123,18 @@ const employeeIdQueryValidator = [
     .withMessage('Employee ID must be a valid MongoDB ObjectId'),
 ];
 
+const searchValidators = [
+  query('department').optional().isString().withMessage('Department must be text').bail()
+    .trim().isLength({ min: 1, max: 100 }).withMessage('Department must be 1-100 characters'),
+  query('position').optional().isString().withMessage('Position must be text').bail()
+    .trim().isLength({ min: 1, max: 100 }).withMessage('Position must be 1-100 characters'),
+  query().custom((_value, { req }) => {
+    if (!req.query.department && !req.query.position) throw new Error('Enter a department or position');
+    return true;
+  }),
+];
 module.exports = {
+  searchValidators,
   createEmployeeValidators,
   employeeIdParamValidator,
   employeeIdQueryValidator,

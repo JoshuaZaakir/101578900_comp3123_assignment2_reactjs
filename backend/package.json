@@ -1,7 +1,7 @@
 {
-  "name": "101578900_comp3123_assignment1",
+  "name": "101578900-comp3123-assignment2-backend",
   "version": "1.0.0",
-  "description": "Secure employee management REST API for COMP 3123 Assignment 1",
+  "description": "Employee management API - Assignment 2",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -24,7 +24,10 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.19.1",
     "morgan": "^1.10.1",
-    "winston": "^3.18.3"
+    "winston": "^3.18.3",
+    "cors": "^2.8.5",
+    "multer": "^2.2.0",
+    "file-type": "^21.3.0"
   },
   "devDependencies": {
     "jest": "^30.2.0",

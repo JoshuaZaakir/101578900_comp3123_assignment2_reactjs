@@ -28,9 +28,9 @@ const connectDatabase = async () => {
   if (!connectionPromise) {
     const uri =
       process.env.MONGODB_URI ||
-      'mongodb://127.0.0.1:27017/comp3123_assignment1';
+      'mongodb://127.0.0.1:27017/comp3123_assignment2';
     const databaseName =
-      process.env.MONGODB_DB_NAME || 'comp3123_assignment1';
+      process.env.MONGODB_DB_NAME || 'comp3123_assignment2';
 
     connectionPromise = mongoose
       .connect(uri, { dbName: databaseName })
