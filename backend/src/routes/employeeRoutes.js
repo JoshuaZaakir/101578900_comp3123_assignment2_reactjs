@@ -1,4 +1,4 @@
-const express = require('express');
+const express = require("express");
 const {
   searchEmployees,
   createEmployee,
@@ -6,32 +6,32 @@ const {
   getEmployee,
   getEmployees,
   updateEmployee,
-} = require('../controllers/employeeController');
-const { authenticate } = require('../middleware/auth');
+} = require("../controllers/employeeController");
+const { authenticate } = require("../middleware/auth");
 const {
   requireAtLeastOneField,
   validateAllowedFields,
   validateAllowedQuery,
   validateRequest,
-} = require('../middleware/validation');
+} = require("../middleware/validation");
 const {
   searchValidators,
   createEmployeeValidators,
   employeeIdParamValidator,
   employeeIdQueryValidator,
   updateEmployeeValidators,
-} = require('../validators/employeeValidators');
-const asyncHandler = require('../utils/asyncHandler');
-const upload = require('../middleware/upload');
+} = require("../validators/employeeValidators");
+const asyncHandler = require("../utils/asyncHandler");
+const upload = require("../middleware/upload");
 
 const employeeFields = [
-  'first_name',
-  'last_name',
-  'email',
-  'position',
-  'salary',
-  'date_of_joining',
-  'department',
+  "first_name",
+  "last_name",
+  "email",
+  "position",
+  "salary",
+  "date_of_joining",
+  "department",
 ];
 
 const createEmployeeRouter = () => {
@@ -40,34 +40,39 @@ const createEmployeeRouter = () => {
   router.use(asyncHandler(authenticate));
 
   router.get(
-    '/employees',
+    "/employees",
     validateAllowedQuery([]),
-    asyncHandler(getEmployees)
+    asyncHandler(getEmployees),
   );
 
   router.post(
-    '/employees',
+    "/employees",
     upload,
     validateAllowedQuery([]),
     validateAllowedFields(employeeFields),
     createEmployeeValidators,
     validateRequest,
-    asyncHandler(createEmployee)
+    asyncHandler(createEmployee),
   );
 
-  router.get('/employees/search', validateAllowedQuery(['department', 'position']),
-    searchValidators, validateRequest, asyncHandler(searchEmployees));
+  router.get(
+    "/employees/search",
+    validateAllowedQuery(["department", "position"]),
+    searchValidators,
+    validateRequest,
+    asyncHandler(searchEmployees),
+  );
 
   router.get(
-    '/employees/:eid',
+    "/employees/:eid",
     validateAllowedQuery([]),
     employeeIdParamValidator,
     validateRequest,
-    asyncHandler(getEmployee)
+    asyncHandler(getEmployee),
   );
 
   router.put(
-    '/employees/:eid',
+    "/employees/:eid",
     upload,
     validateAllowedQuery([]),
     validateAllowedFields(employeeFields),
@@ -75,16 +80,16 @@ const createEmployeeRouter = () => {
     employeeIdParamValidator,
     updateEmployeeValidators,
     validateRequest,
-    asyncHandler(updateEmployee)
+    asyncHandler(updateEmployee),
   );
 
   router.delete(
-    '/employees',
-    validateAllowedQuery(['eid']),
+    "/employees",
+    validateAllowedQuery(["eid"]),
     validateAllowedFields([]),
     employeeIdQueryValidator,
     validateRequest,
-    asyncHandler(deleteEmployee)
+    asyncHandler(deleteEmployee),
   );
 
   return router;

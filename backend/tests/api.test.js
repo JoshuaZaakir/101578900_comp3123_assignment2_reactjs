@@ -130,9 +130,9 @@ beforeAll(async () => {
   process.env.API_RATE_LIMIT_MAX = '500';
 
   mongoServer = await MongoMemoryServer.create({
-    instance: { dbName: 'comp3123_assignment1' },
+    instance: { dbName: 'comp3123_assignment2' },
   });
-  process.env.MONGODB_URI = mongoServer.getUri('comp3123_assignment1');
+  process.env.MONGODB_URI = mongoServer.getUri('comp3123_assignment2');
 
   app = require('../app');
   mongoose = require('mongoose');
@@ -621,5 +621,95 @@ describe('General error handling and rate limiting', () => {
     expect(firstLimitedIndex).toBeGreaterThanOrEqual(5);
     expect(firstLimitedIndex).toBeLessThanOrEqual(10);
     expectJsonError(responses[firstLimitedIndex], 429);
+  });
+});
+
+describe('Assignment 2 search, CORS and profile pictures', () => {
+  let tokenA;
+  let tokenB;
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII=', 'base64');
+
+  beforeEach(async () => {
+    tokenA = await createAuthenticatedUser(userA);
+    tokenB = await createAuthenticatedUser(userB);
+  });
+
+  function upload(token, id, buffer = png, name = 'photo.png', contentType = 'image/png') {
+    const testRequest = id ? request(app).put(`${EMPLOYEES_URL}/${id}`) : request(app).post(EMPLOYEES_URL);
+    const test = fromIp(withToken(testRequest, token));
+    if (!id) for (const [key, value] of Object.entries(employeeA)) test.field(key, String(value));
+    return test.attach('profile_picture', buffer, { filename: name, contentType });
+  }
+
+  test('search is case-insensitive, combines filters and isolates both users', async () => {
+    await createEmployee(tokenA, employeeA);
+    await createEmployee(tokenB, { ...employeeB, department: 'Engineering' });
+    for (const [token, email] of [[tokenA, employeeA.email], [tokenB, employeeB.email]]) {
+      const response = await withToken(request(app).get(`${EMPLOYEES_URL}/search`), token)
+        .query({ department: 'engineer' });
+      expect(response.status).toBe(200);
+      expect(employeesFrom(response.body).map(employee => employee.email)).toEqual([email]);
+    }
+    const response = await withToken(request(app).get(`${EMPLOYEES_URL}/search`), tokenA)
+      .query({ department: 'ENGINEER', position: 'developer' });
+    expect(employeesFrom(response.body)).toHaveLength(1);
+  });
+
+  test('search escapes regex characters and returns an empty result with 200', async () => {
+    await createEmployee(tokenA);
+    const response = await withToken(request(app).get(`${EMPLOYEES_URL}/search`), tokenA)
+      .query({ department: '.*' });
+    expect(response.status).toBe(200);
+    expect(employeesFrom(response.body)).toEqual([]);
+  });
+
+  test.each([{}, { department: '' }, { position: ['Developer', 'Manager'] }, { department: 'a'.repeat(101) }, { unknown: 'value' }])(
+    'rejects invalid search parameters %j', async query => {
+      const response = await withToken(request(app).get(`${EMPLOYEES_URL}/search`), tokenA).query(query);
+      expectJsonError(response, 400);
+    });
+
+  test('only the configured frontend gets CORS access and uploads allow cross-origin display', async () => {
+    const allowed = await request(app).options(EMPLOYEES_URL).set('Origin', 'http://localhost:5173')
+      .set('Access-Control-Request-Method', 'POST').set('Access-Control-Request-Headers', 'authorization');
+    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(allowed.headers['access-control-allow-headers']).toMatch(/Authorization/);
+    const denied = await request(app).get('/health').set('Origin', 'https://untrusted.example');
+    expect(denied.headers['access-control-allow-origin']).not.toBe('https://untrusted.example');
+    expect(denied.headers['cross-origin-resource-policy']).toBe('cross-origin');
+  });
+
+  test('uploads, serves, replaces and deletes pictures with the employee', async () => {
+    const created = await upload(tokenA);
+    expect(created.status).toBe(201);
+    const employee = employeeFrom(created.body);
+    expect(employee.profile_picture).toMatch(/^\/uploads\/[a-f0-9-]+\.png$/);
+    expect((await request(app).get(employee.profile_picture)).status).toBe(200);
+    const updated = await upload(tokenA, employee._id);
+    expect(updated.status).toBe(200);
+    const newPicture = employeeFrom(updated.body).profile_picture;
+    expect(newPicture).not.toBe(employee.profile_picture);
+    expect((await request(app).get(employee.profile_picture)).status).toBe(404);
+    const list = await withToken(request(app).get(EMPLOYEES_URL), tokenA);
+    expect(employeesFrom(list.body)[0].profile_picture).toBe(newPicture);
+    await withToken(request(app).delete(EMPLOYEES_URL).query({ eid: employee._id }), tokenA);
+    expect((await request(app).get(newPicture)).status).toBe(404);
+  });
+
+  test('rejects a wrong MIME type, disguised executable and oversized image', async () => {
+    expect((await upload(tokenA, null, Buffer.from('text'), 'file.txt', 'text/plain')).status).toBe(400);
+    expect((await upload(tokenA, null, Buffer.from('not an image'), 'fake.png')).status).toBe(400);
+    expect((await upload(tokenA, null, Buffer.alloc(2 * 1024 * 1024 + 1), 'large.png')).status).toBe(413);
+    expect(await Employee.countDocuments()).toBe(0);
+  });
+
+  test('another user cannot replace a picture', async () => {
+    const created = await upload(tokenA);
+    expect(created.status).toBe(201);
+    const employee = employeeFrom(created.body);
+    const denied = await upload(tokenB, employee._id);
+    expectJsonError(denied, 403);
+    expect((await Employee.findById(employee._id)).profile_picture).toBe(employee.profile_picture);
+    await withToken(request(app).delete(EMPLOYEES_URL).query({ eid: employee._id }), tokenA);
   });
 });

@@ -1,34 +1,34 @@
-const { savePicture, removePicture } = require('../services/pictureService');
-const Employee = require('../models/Employee');
-const AppError = require('../utils/AppError');
-const logger = require('../config/logger');
+const { savePicture, removePicture } = require("../services/pictureService");
+const Employee = require("../models/Employee");
+const AppError = require("../utils/AppError");
+const logger = require("../config/logger");
 
 const employeeFields = [
-  'first_name',
-  'last_name',
-  'email',
-  'position',
-  'salary',
-  'date_of_joining',
-  'department',
+  "first_name",
+  "last_name",
+  "email",
+  "position",
+  "salary",
+  "date_of_joining",
+  "department",
 ];
 
 const findOwnedEmployee = async (employeeId, userId) => {
   const employee = await Employee.findById(employeeId);
 
   if (!employee) {
-    throw new AppError(404, 'EMPLOYEE_NOT_FOUND', 'Employee was not found');
+    throw new AppError(404, "EMPLOYEE_NOT_FOUND", "Employee was not found");
   }
 
   if (String(employee.user) !== userId) {
-    logger.warn('Employee ownership check failed', {
+    logger.warn("Employee ownership check failed", {
       employeeId,
       userId,
     });
     throw new AppError(
       403,
-      'FORBIDDEN',
-      'You do not have permission to access this employee'
+      "FORBIDDEN",
+      "You do not have permission to access this employee",
     );
   }
 
@@ -62,14 +62,14 @@ const createEmployee = async (req, res, next) => {
       user: req.user.id,
     });
 
-    logger.info('Employee created', {
+    logger.info("Employee created", {
       employeeId: String(employee._id),
       userId: req.user.id,
     });
 
     return res.status(201).json({
       success: true,
-      message: 'Employee created successfully',
+      message: "Employee created successfully",
       data: { employee },
     });
   } catch (error) {
@@ -78,9 +78,9 @@ const createEmployee = async (req, res, next) => {
       return next(
         new AppError(
           409,
-          'EMPLOYEE_EXISTS',
-          'An employee with that email already exists for this user'
-        )
+          "EMPLOYEE_EXISTS",
+          "An employee with that email already exists for this user",
+        ),
       );
     }
 
@@ -114,14 +114,14 @@ const updateEmployee = async (req, res, next) => {
     await employee.save();
     if (picture) await removePicture(oldPicture);
 
-    logger.info('Employee updated', {
+    logger.info("Employee updated", {
       employeeId: String(employee._id),
       userId: req.user.id,
     });
 
     return res.status(200).json({
       success: true,
-      message: 'Employee updated successfully',
+      message: "Employee updated successfully",
       data: { employee },
     });
   } catch (error) {
@@ -130,9 +130,9 @@ const updateEmployee = async (req, res, next) => {
       return next(
         new AppError(
           409,
-          'EMPLOYEE_EXISTS',
-          'An employee with that email already exists for this user'
-        )
+          "EMPLOYEE_EXISTS",
+          "An employee with that email already exists for this user",
+        ),
       );
     }
 
@@ -146,7 +146,7 @@ const deleteEmployee = async (req, res) => {
   await employee.deleteOne();
   await removePicture(employee.profile_picture);
 
-  logger.info('Employee deleted', {
+  logger.info("Employee deleted", {
     employeeId: String(employee._id),
     userId: req.user.id,
   });
@@ -156,14 +156,16 @@ const deleteEmployee = async (req, res) => {
 
 const searchEmployees = async (req, res) => {
   const filter = { user: req.user.id };
-  for (const field of ['department', 'position']) {
+  for (const field of ["department", "position"]) {
     if (req.query[field]) {
-      const text = req.query[field].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      filter[field] = { $regex: text, $options: 'i' };
+      const text = req.query[field].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter[field] = { $regex: text, $options: "i" };
     }
   }
   const employees = await Employee.find(filter).sort({ created_at: -1 });
-  res.status(200).json({ success: true, count: employees.length, data: { employees } });
+  res
+    .status(200)
+    .json({ success: true, count: employees.length, data: { employees } });
 };
 module.exports = {
   searchEmployees,

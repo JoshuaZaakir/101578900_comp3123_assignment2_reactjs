@@ -1,5 +1,5 @@
-const { rateLimit } = require('express-rate-limit');
-const logger = require('../config/logger');
+const { rateLimit } = require("express-rate-limit");
+const logger = require("../config/logger");
 
 const positiveInteger = (value, fallback) => {
   const parsed = Number.parseInt(value, 10);
@@ -7,7 +7,7 @@ const positiveInteger = (value, fallback) => {
 };
 
 const rateLimitHandler = (req, res) => {
-  logger.warn('Rate limit exceeded', {
+  logger.warn("Rate limit exceeded", {
     method: req.method,
     path: req.path,
     ip: req.ip,
@@ -16,15 +16,15 @@ const rateLimitHandler = (req, res) => {
   res.status(429).json({
     success: false,
     error: {
-      code: 'RATE_LIMIT_EXCEEDED',
-      message: 'Too many requests. Please try again later.',
+      code: "RATE_LIMIT_EXCEEDED",
+      message: "Too many requests. Please try again later.",
     },
   });
 };
 
 const sharedOptions = () => ({
   windowMs: positiveInteger(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
-  standardHeaders: 'draft-8',
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   handler: rateLimitHandler,
 });

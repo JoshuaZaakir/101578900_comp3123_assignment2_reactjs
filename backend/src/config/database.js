@@ -1,19 +1,19 @@
-const mongoose = require('mongoose');
-const logger = require('./logger');
+const mongoose = require("mongoose");
+const logger = require("./logger");
 
-mongoose.set('strictQuery', true);
+mongoose.set("strictQuery", true);
 
 let connectionPromise = null;
 
 const databaseStatus = () => {
   const statuses = {
-    0: 'disconnected',
-    1: 'connected',
-    2: 'connecting',
-    3: 'disconnecting',
+    0: "disconnected",
+    1: "connected",
+    2: "connecting",
+    3: "disconnecting",
   };
 
-  return statuses[mongoose.connection.readyState] || 'unknown';
+  return statuses[mongoose.connection.readyState] || "unknown";
 };
 
 const connectDatabase = async () => {
@@ -28,20 +28,19 @@ const connectDatabase = async () => {
   if (!connectionPromise) {
     const uri =
       process.env.MONGODB_URI ||
-      'mongodb://127.0.0.1:27017/comp3123_assignment2';
-    const databaseName =
-      process.env.MONGODB_DB_NAME || 'comp3123_assignment2';
+      "mongodb://127.0.0.1:27017/comp3123_assignment2";
+    const databaseName = process.env.MONGODB_DB_NAME || "comp3123_assignment2";
 
     connectionPromise = mongoose
       .connect(uri, { dbName: databaseName })
       .then(() => {
-        logger.info('Database connection established', {
+        logger.info("Database connection established", {
           database: databaseName,
         });
         return mongoose.connection;
       })
       .catch((error) => {
-        logger.error('Database connection failed', { error: error.name });
+        logger.error("Database connection failed", { error: error.name });
         throw error;
       })
       .finally(() => {
@@ -55,7 +54,7 @@ const connectDatabase = async () => {
 const disconnectDatabase = async () => {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
-    logger.info('Database connection closed');
+    logger.info("Database connection closed");
   }
 };
 

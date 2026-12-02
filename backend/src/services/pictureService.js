@@ -1,20 +1,24 @@
-const fs = require('fs/promises');
-const path = require('path');
-const { randomUUID } = require('crypto');
-const AppError = require('../utils/AppError');
-const uploadDirectory = path.join(__dirname, '../../uploads');
+const fs = require("fs/promises");
+const path = require("path");
+const { randomUUID } = require("crypto");
+const AppError = require("../utils/AppError");
+const uploadDirectory = path.join(__dirname, "../../uploads");
 
 async function savePicture(file) {
   if (!file) return undefined;
-  const { fileTypeFromBuffer } = await import('file-type');
+  const { fileTypeFromBuffer } = await import("file-type");
   const type = await fileTypeFromBuffer(file.buffer);
-  if (!type || !['image/jpeg', 'image/png', 'image/webp'].includes(type.mime)) {
-    throw new AppError(400, 'INVALID_IMAGE', 'Choose a JPEG, PNG or WebP image.');
+  if (!type || !["image/jpeg", "image/png", "image/webp"].includes(type.mime)) {
+    throw new AppError(
+      400,
+      "INVALID_IMAGE",
+      "Choose a JPEG, PNG or WebP image.",
+    );
   }
-  const filename = randomUUID() + '.' + type.ext;
+  const filename = randomUUID() + "." + type.ext;
   await fs.mkdir(uploadDirectory, { recursive: true });
   await fs.writeFile(path.join(uploadDirectory, filename), file.buffer);
-  return '/uploads/' + filename;
+  return "/uploads/" + filename;
 }
 async function removePicture(picture) {
   if (!picture) return;
