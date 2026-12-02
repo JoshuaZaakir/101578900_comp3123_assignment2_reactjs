@@ -77,6 +77,7 @@ export default function EmployeeForm() {
   }, [file]);
   function change(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
+    setErrors({ ...errors, [event.target.name]: "" });
   }
   function choosePicture(event) {
     const selected = event.target.files[0];

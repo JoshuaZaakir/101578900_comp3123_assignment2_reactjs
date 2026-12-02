@@ -23,6 +23,7 @@ export default function Auth({ signup = false, onLogin, clearNotice }) {
   }, [signup]);
   function change(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
+    setErrors({ ...errors, [event.target.name]: "" });
   }
   async function submit(event) {
     event.preventDefault();

@@ -171,7 +171,7 @@ export default function EmployeeList() {
             {activeSearch ? "Search results" : "All employees"}
           </h2>
           <span className="badge text-bg-light">
-            {employees.length} records
+            {employees.length} {employees.length === 1 ? "record" : "records"}
           </span>
         </div>
         {loading ? (
